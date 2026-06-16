@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model Profile {
+  id        String         @id @default(auto()) @map("_id") @db.ObjectId
+  profileId String         @unique
+  exports   CookieExport[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@map("profiles")
+}
+
+model Site {
+  id        String         @id @default(auto()) @map("_id") @db.ObjectId
+  siteKey   String         @unique
+  domain    String
+  siteTags  SiteTag[]
+  exports   CookieExport[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@map("sites")
+}
+
+model Tag {
+  id              String           @id @default(auto()) @map("_id") @db.ObjectId
+  name            String           @unique
+  siteTags        SiteTag[]
+  managedSiteTags ManagedSiteTag[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@map("tags")
+}
+
+model SiteTag {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  siteId    String   @db.ObjectId
+  tagId     String   @db.ObjectId
+  site      Site     @relation(fields: [siteId], references: [id])
+  tag       Tag      @relation(fields: [tagId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([siteId, tagId])
+  @@index([tagId])
+  @@map("site_tags")
+}
+
+model CookieExport {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  profileId   String
+  siteKey     String
+  url         String
+  format      String   @default("json")
+  cookies     Json
+  cookieCount Int
+  exportedAt  DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  profile Profile @relation(fields: [profileId], references: [profileId])
+  site    Site    @relation(fields: [siteKey], references: [siteKey])
+
+  @@unique([profileId, siteKey])
+  @@index([siteKey])
+  @@map("cookie_exports")
+}
+
+model ManagedSite {
+  id              String           @id @default(auto()) @map("_id") @db.ObjectId
+  url             String           @unique
+  siteKey         String
+  label           String?
+  enabled         Boolean          @default(true)
+  maxConcurrentJobs Int?           @default(1)
+  managedSiteTags ManagedSiteTag[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([siteKey])
+  @@map("managed_sites")
+}
+
+model ManagedSiteTag {
+  id            String      @id @default(auto()) @map("_id") @db.ObjectId
+  managedSiteId String      @db.ObjectId
+  tagId         String      @db.ObjectId
+  managedSite   ManagedSite @relation(fields: [managedSiteId], references: [id])
+  tag           Tag         @relation(fields: [tagId], references: [id])
+  createdAt     DateTime    @default(now())
+
+  @@unique([managedSiteId, tagId])
+  @@index([tagId])
+  @@map("managed_site_tags")
+}
